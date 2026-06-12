@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's New Extractor ● Play Console Release Notes</title>
+<meta name="title" content="What's New Extractor ● Play Console Release Notes">
+<meta name="description" content="Reads the latest what's new entry from your Google Sheet, strips the quotes, and gives clean per-locale text ready to paste into Google Play Console.">
+<meta property="og:title" content="What's New Extractor ● Play Console release notes">
+<meta property="og:description" content="Pull the latest dated entry from your sheet, remove quotes, and copy per-locale release notes for Google Play.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=sn-pro@900,800,700,500,400&display=swap" rel="stylesheet">
+<style>
+  :root{ --font-display:'SN Pro','Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --font-mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace; }
+  [data-theme="dark"]{ --bg:#0B0D10; --bg2:#0F1318; --panel:#14191F; --panel2:#191F26; --line:#242C34; --line2:#2F3942; --text:#E8EDF1; --muted:#8A97A2; --faint:#5C6770; --accent:#FF6A2B; --accent-ink:#0B0D10; --ok:#39D98A; --okbg:#102619; --err:#FF5C5C; --errbg:#241114; --shadow:0 18px 40px -24px rgba(0,0,0,.8); }
+  [data-theme="light"]{ --bg:#EDEFF2; --bg2:#E6E9ED; --panel:#FFFFFF; --panel2:#F6F8FA; --line:#DBE1E8; --line2:#C7D0D9; --text:#10151B; --muted:#5C6873; --faint:#93A0AB; --accent:#E8540E; --accent-ink:#FFFFFF; --ok:#138A55; --okbg:#E4F6EC; --err:#C42B2B; --errbg:#FBEAEA; --shadow:0 14px 30px -22px rgba(20,30,40,.4); }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{ background:radial-gradient(120% 90% at 100% -10%, var(--bg2), transparent 55%), var(--bg); color:var(--text); font-family:var(--font-display); font-weight:500; line-height:1.45; -webkit-font-smoothing:antialiased; min-height:100vh; padding:16px 20px 60px; }
+  .wrap{max-width:920px;margin:0 auto}
+  header.bar{ display:flex;align-items:flex-start;justify-content:space-between;gap:16px; padding-bottom:12px;border-bottom:2px solid var(--line);margin-bottom:14px; }
+  .brand{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .kicker{ font-family:var(--font-mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase; color:var(--accent);font-weight:600; }
+  h1{ margin:0;font-weight:900;letter-spacing:-.02em;line-height:.95; font-size:clamp(26px,5vw,40px);text-transform:uppercase; }
+  h1 .slash{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px;white-space:nowrap}
+  .theme{ flex:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer; background:var(--panel);border:1px solid var(--line);color:var(--muted); border-radius:2px;padding:9px 12px;font-family:var(--font-mono);font-size:11px; letter-spacing:.12em;text-transform:uppercase;font-weight:600; }
+  .theme:hover{border-color:var(--line2);color:var(--text)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow)}
+  .panel + .panel{margin-top:18px}
+  .tabs{display:flex;gap:6px;padding:6px;background:var(--panel2);border-bottom:1px solid var(--line)}
+  .tab{ flex:1;text-align:center;cursor:pointer;border:1px solid transparent; padding:11px 12px;border-radius:3px;color:var(--muted);font-weight:700; font-size:13px;letter-spacing:.02em;background:transparent; }
+  .tab .t-mono{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;display:block;color:var(--faint);margin-top:2px;font-weight:600}
+  .tab.active{background:var(--panel);border-color:var(--line);color:var(--text)}
+  .tab.active .t-mono{color:var(--accent)}
+  .body{padding:18px}
+  label.fld{display:block;font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:9px}
+  input[type=text], textarea{ width:100%;background:var(--bg2);color:var(--text);border:1px solid var(--line2); border-radius:3px;padding:13px 14px;font-family:var(--font-mono);font-size:13px;line-height:1.5; outline:none;resize:vertical; }
+  input[type=text]:focus, textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+  textarea{min-height:220px}
+  .row{display:flex;gap:10px;margin-top:13px;flex-wrap:wrap}
+  .btn{ appearance:none;cursor:pointer;border:1px solid var(--line2);background:var(--panel2); color:var(--text);font-family:var(--font-display);font-weight:800;font-size:13px; letter-spacing:.01em;padding:12px 18px;border-radius:3px;display:inline-flex;align-items:center;gap:9px; }
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .btn .ico{font-family:var(--font-mono);font-weight:700}
+  .hint{margin-top:11px;color:var(--faint);font-size:12px;line-height:1.5}
+  .hint code{font-family:var(--font-mono);color:var(--muted);background:var(--bg2);padding:1px 5px;border-radius:3px;border:1px solid var(--line)}
+  .msg{ margin-top:13px;border:1px solid var(--line2);border-left:3px solid var(--accent); background:var(--panel2);border-radius:3px;padding:11px 13px;font-size:12.5px;color:var(--muted);display:none; }
+  .msg.show{display:block}
+  .msg.error{border-left-color:var(--err);background:var(--errbg)}
+  .msg.ok{border-left-color:var(--ok);background:var(--okbg)}
+  .msg b{color:var(--text);font-weight:800}
+  #results{display:none}
+  .readout{ display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap; padding:16px 18px;border-bottom:1px solid var(--line); position:sticky;top:0;z-index:5;background:var(--panel);border-radius:4px 4px 0 0; }
+  .ref{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .ref .lab{font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .ref .val{font-weight:900;font-size:18px;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .count{font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap}
+  .count .n{color:var(--accent);font-weight:700}
+  .controls{display:flex;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .search{flex:1;min-width:180px}
+  .search input{padding:10px 12px}
+  .switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:12px;color:var(--muted);font-weight:600}
+  .switch input{display:none}
+  .track{width:36px;height:20px;border-radius:20px;background:var(--line2);position:relative;transition:background .15s}
+  .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--faint);transition:transform .15s,background .15s}
+  .switch input:checked + .track{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+  .switch input:checked + .track::after{transform:translateX(16px);background:var(--accent)}
+  .list{padding:14px 18px 18px;display:flex;flex-direction:column;gap:10px}
+  .card{border:1px solid var(--line);border-radius:3px;background:var(--panel2);overflow:hidden}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .loc{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--text);display:inline-flex;align-items:center;gap:8px}
+  .loc::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .copy{ cursor:pointer;border:1px solid var(--line2);background:var(--panel);color:var(--muted); font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700; padding:6px 11px;border-radius:3px;display:inline-flex;align-items:center;gap:6px; }
+  .copy:hover{border-color:var(--accent);color:var(--text)}
+  .copy.done{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
+  .card pre{ margin:0;padding:12px 13px;font-family:var(--font-mono);font-size:12.5px;line-height:1.55; color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere; }
+  .card pre .tag{color:var(--accent)}
+  footer{margin-top:30px;text-align:center}
+  .tagline{font-family:var(--font-mono);font-size:11px;letter-spacing:.26em;color:var(--faint);font-weight:600}
+  .tagline b{color:var(--muted)}
+  .empty{padding:24px 18px;text-align:center;color:var(--faint);font-size:13px}
+  @media (max-width:560px){ body{padding:14px 12px 44px} header.bar{flex-direction:column} .theme{align-self:flex-start} .sub{white-space:normal} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="bar">
+    <div class="brand">
+      <span class="kicker">Play Console · Release Notes</span>
+      <h1>What's&nbsp;New <span class="slash">●</span> Extractor</h1>
+      <p class="sub">Pulls the latest sheet entry, strips the quotes, and outputs clean per-locale release notes.</p>
+    </div>
+    <button class="theme" id="themeBtn"><span class="dot"></span><span id="themeLabel">Light</span></button>
+  </header>
+
+  <section class="panel">
+    <div class="tabs">
+      <button class="tab active" data-mode="link">From Link<span class="t-mono">public sheets</span></button>
+      <button class="tab" data-mode="paste">Paste Column<span class="t-mono">always works</span></button>
+    </div>
+
+    <div class="body">
+      <div id="pasteMode" style="display:none">
+        <label class="fld" for="pasteInput">Paste the column from your sheet</label>
+        <textarea id="pasteInput" placeholder="Animal Hat - 12/06/2026&#10;&lt;en-US&gt;&#10;&quot;Discover the adorable new Animal Hat Mode...&quot;&#10;&lt;/en-US&gt;&#10;&lt;ar&gt;&#10;..."></textarea>
+        <div class="row">
+          <button class="btn primary" id="parseBtn"><span class="ico">&#9656;</span> Get latest what's new</button>
+          <button class="btn" id="clearPaste">Clear</button>
+        </div>
+        <p class="hint">Reads only the <b style="color:var(--muted)">topmost dated entry</b>. A new entry starts at any line containing a date (like <code>Title - DD/MM/YYYY</code>) that sits outside the &lt;locale&gt; tags. Every <code>"</code> is removed automatically. Trailing tabs from a multi-column copy are fine.</p>
+        <div class="msg" id="pasteMsg"></div>
+      </div>
+
+      <div id="linkMode">
+        <label class="fld" for="linkInput">Google Sheet link (the tab for app)</label>
+        <input type="text" id="linkInput" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=..." autocomplete="off" spellcheck="false">
+        <div class="row">
+          <button class="btn primary" id="readBtn"><span class="ico">&#9656;</span> Read latest</button>
+          <button class="btn" id="clearLink">Clear</button>
+        </div>
+        <p class="hint">Works only when the sheet is shared <b style="color:var(--muted)">Anyone with the link &rarr; Viewer</b>, and only in the downloaded file opened in your own browser. If it fails, use <b style="color:var(--muted)">Paste Column</b>.</p>
+        <div class="msg" id="linkMsg"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="results">
+    <div class="readout">
+      <div class="ref">
+        <span class="lab">Latest entry</span>
+        <span class="val" id="entryTitle">&mdash;</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <span class="count"><span class="n" id="locCount">0</span> locales</span>
+        <button class="btn primary" id="copyAll"><span class="ico">&#10697;</span> Copy all (Play format)</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="search"><input type="text" id="filter" placeholder="Filter locales...  e.g. en  ar  hi" autocomplete="off"></div>
+      <label class="switch"><input type="checkbox" id="tagsToggle" checked><span class="track"></span>Include &lt;locale&gt; tags</label>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <footer><div class="tagline">BUILT AS A TOOL, USED LIKE A WEAPON.</div></footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s){return document.querySelector(s);};
+
+  /* theme */
+  var root=document.documentElement, themeBtn=$('#themeBtn'), themeLabel=$('#themeLabel');
+  function setTheme(t){ root.setAttribute('data-theme',t); themeLabel.textContent=(t==='dark'?'Dark':'Light'); try{localStorage.setItem('wn_theme',t);}catch(e){} }
+  try{ var st=localStorage.getItem('wn_theme'); if(st) setTheme(st); }catch(e){}
+  themeBtn.addEventListener('click',function(){ setTheme(root.getAttribute('data-theme')==='dark'?'light':'dark'); });
+
+  /* tabs */
+  var pasteMode=$('#pasteMode'), linkMode=$('#linkMode');
+  document.querySelectorAll('.tab').forEach(function(tab){
+    tab.addEventListener('click',function(){
+      document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+      tab.classList.add('active');
+      var m=tab.getAttribute('data-mode');
+      pasteMode.style.display=(m==='paste'?'':'none');
+      linkMode.style.display=(m==='link'?'':'none');
+    });
+  });
+
+  /* remember link */
+  var linkInput=$('#linkInput');
+  try{ var lk=localStorage.getItem('wn_link'); if(lk) linkInput.value=lk; }catch(e){}
+
+  /* ---------- parser ---------- */
+  var OPEN_RE=/^<([a-zA-Z][\w-]*)>\s*$/, CLOSE_RE=/^<\/([a-zA-Z][\w-]*)>\s*$/, DATE_RE=/\d{1,2}\/\d{1,2}\/\d{2,4}/;
+  function clean(s){ return s.replace(/"/g,'').replace(/^\s*\n+/,'').replace(/\n+\s*$/,'').replace(/^[ \t]+|[ \t]+$/gm,''); }
+
+  // text -> {title, blocks:[{loc,text}]} ; throws Error with a clear message
+  function parseLatest(text){
+    if(!text || !text.trim()) throw new Error('Nothing to read. Paste your sheet column first.');
+    var lines=text.split(/\r?\n/);
+    // boundaries: a line with a date that is NOT inside a <locale> block
+    var bounds=[], inTag=false, i, t;
+    for(i=0;i<lines.length;i++){
+      t=lines[i].trim();
+      if(OPEN_RE.test(t)){ inTag=true; continue; }
+      if(CLOSE_RE.test(t)){ inTag=false; continue; }
+      if(!inTag && t!=='' && DATE_RE.test(t)) bounds.push(i);
+    }
+    var from, to, title;
+    if(bounds.length){ from=bounds[0]+1; to=(bounds.length>1?bounds[1]:lines.length); title=lines[bounds[0]].trim(); }
+    else { from=0; to=lines.length; title=''; }   // no dated line -> read all blocks
+    // collect <loc> ... </loc> within [from,to)
+    var blocks=[], cur=null, buf=[], o, c;
+    for(i=from;i<to;i++){
+      t=lines[i].trim(); o=OPEN_RE.exec(t); c=CLOSE_RE.exec(t);
+      if(o){ cur=o[1]; buf=[]; }
+      else if(c){ if(cur) blocks.push({loc:cur, text:clean(buf.join('\n'))}); cur=null; buf=[]; }
+      else if(cur!==null){ buf.push(lines[i]); }
+    }
+    if(cur!==null && buf.length) blocks.push({loc:cur, text:clean(buf.join('\n'))}); // missing close tag tolerated
+    if(!blocks.length) throw new Error('No &lt;locale&gt; blocks found in the latest entry. Each language must be wrapped like &lt;en-US&gt; ... &lt;/en-US&gt;.');
+    return {title:title, blocks:blocks};
+  }
+
+  /* ---------- render ---------- */
+  var results=$('#results'), listEl=$('#list'), entryTitle=$('#entryTitle'),
+      locCount=$('#locCount'), filterEl=$('#filter'), tagsToggle=$('#tagsToggle');
+  var DATA=null;
+  function esc(s){ return String(s).replace(/[&<>]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]);}); }
+  function blockText(b){ return tagsToggle.checked ? ('<'+b.loc+'>\n'+b.text+'\n</'+b.loc+'>') : b.text; }
+  function copyAllText(){ return DATA.blocks.map(blockText).join('\n'); }
+
+  function render(){
+    if(!DATA) return;
+    entryTitle.textContent = DATA.title || 'Pasted blocks (no date line)';
+    locCount.textContent = DATA.blocks.length;
+    var q=filterEl.value.trim().toLowerCase();
+    listEl.innerHTML='';
+    var shown=DATA.blocks.filter(function(b){ return !q || b.loc.toLowerCase().indexOf(q)>=0; });
+    if(!shown.length){ listEl.innerHTML='<div class="empty">No locales match \u201C'+esc(q)+'\u201D.</div>'; results.style.display='block'; return; }
+    shown.forEach(function(b){
+      var card=document.createElement('div'); card.className='card';
+      var head=document.createElement('div'); head.className='card-head';
+      var loc=document.createElement('span'); loc.className='loc'; loc.textContent=b.loc;
+      var btn=document.createElement('button'); btn.className='copy'; btn.innerHTML='<span>&#10697;</span> Copy';
+      btn.addEventListener('click',function(){ copy(blockText(b),btn,'<span>&#10697;</span> Copy'); });
+      head.appendChild(loc); head.appendChild(btn);
+      var pre=document.createElement('pre');
+      pre.innerHTML = tagsToggle.checked
+        ? '<span class="tag">&lt;'+esc(b.loc)+'&gt;</span>\n'+esc(b.text)+'\n<span class="tag">&lt;/'+esc(b.loc)+'&gt;</span>'
+        : esc(b.text);
+      card.appendChild(head); card.appendChild(pre); listEl.appendChild(card);
+    });
+    results.style.display='block';
+    try{ results.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
+  }
+
+  $('#copyAll').addEventListener('click',function(){ copy(copyAllText(),this,'<span class="ico">&#10697;</span> Copy all (Play format)'); });
+  filterEl.addEventListener('input',render);
+  tagsToggle.addEventListener('change',render);
+
+  function copy(val,btn,restoreHTML){
+    function done(){ btn.classList.add('done'); var keep=btn.innerHTML; btn.innerHTML=btn.className.indexOf('btn')>=0?'<span class="ico">&#10003;</span> Copied':'<span>&#10003;</span> Copied';
+      setTimeout(function(){ btn.classList.remove('done'); btn.innerHTML=restoreHTML||keep; },1400); }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(val).then(done).catch(function(){ fb(val,done); }); }
+    else fb(val,done);
+  }
+  function fb(val,done){ var ta=document.createElement('textarea'); ta.value=val; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');done();}catch(e){} document.body.removeChild(ta); }
+
+  /* ---------- inline messages ---------- */
+  function showMsg(el,html,kind){ el.className='msg show '+(kind||''); el.innerHTML=html; }
+  function hideMsg(el){ el.className='msg'; el.innerHTML=''; }
+
+  /* ---------- paste action ---------- */
+  var pasteMsg=$('#pasteMsg');
+  $('#parseBtn').addEventListener('click',function(){
+    hideMsg(pasteMsg);
+    try{
+      DATA=parseLatest($('#pasteInput').value);
+      render();
+      showMsg(pasteMsg, '<b>Done.</b> Latest entry: '+esc(DATA.title||'(no date line)')+' &middot; '+DATA.blocks.length+' locales.', 'ok');
+    }catch(err){
+      results.style.display='none';
+      showMsg(pasteMsg, '<b>Could not read it.</b> '+err.message, 'error');
+    }
+  });
+  $('#clearPaste').addEventListener('click',function(){ $('#pasteInput').value=''; hideMsg(pasteMsg); results.style.display='none'; });
+
+  /* ---------- link action (gviz JSONP; public sheets, downloaded file) ---------- */
+  var linkMsg=$('#linkMsg'), readBtn=$('#readBtn');
+  function readFromLink(url){
+    return new Promise(function(resolve,reject){
+      var idM=url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      if(!idM){ reject(new Error('That link has no spreadsheet ID. Copy the full URL from the address bar.')); return; }
+      var id=idM[1], gM=url.match(/[#&?]gid=(\d+)/), gid=gM?gM[1]:'0';
+      var cb='wn_cb_'+Math.random().toString(36).slice(2), s, timer;
+      function cleanup(){ try{delete window[cb];}catch(e){window[cb]=undefined;} if(s&&s.parentNode)s.parentNode.removeChild(s); clearTimeout(timer); }
+      timer=setTimeout(function(){ cleanup(); reject(new Error('Timed out. The sheet may be private, or this preview is blocking the request.')); },13000);
+      window[cb]=function(resp){ cleanup(); try{ var rows=(resp&&resp.table&&resp.table.rows)||[]; var cells=rows.map(function(r){ return (r.c&&r.c[0]&&r.c[0].v!=null)?String(r.c[0].v):''; }); resolve(cells.join('\n')); }catch(e){ reject(new Error('Could not read the sheet data.')); } };
+      s=document.createElement('script');
+      s.onerror=function(){ cleanup(); reject(new Error('Request blocked. Use Paste Column instead.')); };
+      s.src='https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=responseHandler:'+cb+'&headers=0&gid='+gid;
+      document.head.appendChild(s);
+    });
+  }
+  readBtn.addEventListener('click',function(){
+    var url=linkInput.value.trim(); hideMsg(linkMsg);
+    if(!url){ showMsg(linkMsg,'<b>Paste a Google Sheet link first.</b>','error'); return; }
+    try{ localStorage.setItem('wn_link',url); }catch(e){}
+    readBtn.disabled=true; readBtn.innerHTML='<span class="ico">...</span> Reading';
+    readFromLink(url).then(function(text){
+      DATA=parseLatest(text); render();
+      showMsg(linkMsg,'<b>Done.</b> Latest entry: '+esc(DATA.title||'(no date line)')+' &middot; '+DATA.blocks.length+' locales.','ok');
+    }).catch(function(err){
+      results.style.display='none';
+      showMsg(linkMsg,'<b>'+esc(err.message)+'</b><br>Open the sheet, select column A, copy it, and use the <b>Paste Column</b> tab.','error');
+    }).then(function(){ readBtn.disabled=false; readBtn.innerHTML='<span class="ico">&#9656;</span> Read latest'; });
+  });
+  $('#clearLink').addEventListener('click',function(){ linkInput.value=''; hideMsg(linkMsg); try{localStorage.removeItem('wn_link');}catch(e){} });
+  linkInput.addEventListener('keydown',function(e){ if(e.key==='Enter') readBtn.click(); });
+})();
+</script>
+</body>
+</html>
