@@ -134,6 +134,7 @@
         <div class="gb-top">
           <div class="gb-sel">
             <label class="fld" for="gameSelect">Saved games</label>
+            <input type="text" id="gameSearch" placeholder="Search games\u2026" autocomplete="off" style="display:none;margin-bottom:8px">
             <select id="gameSelect"></select>
           </div>
           <div class="gb-io">
@@ -356,32 +357,46 @@
   $('#clearLink').addEventListener('click',function(){ linkInput.value=''; hideMsg(linkMsg); try{localStorage.removeItem('wn_link');}catch(e){} });
   linkInput.addEventListener('keydown',function(e){ if(e.key==='Enter') readBtn.click(); });
   /* ---------- saved games ---------- */
-  var gameSelect=$('#gameSelect'), gameList=$('#gameList'), gamesMsg=$('#gamesMsg');
+  var gameSelect=$('#gameSelect'), gameList=$('#gameList'), gamesMsg=$('#gamesMsg'), gameSearch=$('#gameSearch');
   function loadGames(){ try{ var a=JSON.parse(localStorage.getItem('wn_games')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   function saveGames(a){ try{ localStorage.setItem('wn_games', JSON.stringify(a)); }catch(e){} }
-  function renderGames(){
-    var games=loadGames();
+  function sortedGames(){ return loadGames().slice().sort(function(a,b){ return a.name.toLowerCase().localeCompare(b.name.toLowerCase()); }); }
+  function populateSelect(){
+    var all=sortedGames();
+    var term=(gameSearch.value||'').trim().toLowerCase();
+    var list=term ? all.filter(function(g){ return g.name.toLowerCase().indexOf(term)>=0; }) : all;
     gameSelect.innerHTML='';
     var ph=document.createElement('option'); ph.value='';
-    ph.textContent = games.length ? 'Select a game to load its latest what\u2019s new\u2026' : 'No saved games yet \u2014 add one below';
+    ph.textContent = !all.length ? 'No saved games yet \u2014 add one below'
+                   : (!list.length ? 'No games match \u201C'+(gameSearch.value.trim())+'\u201D'
+                   : 'Select a game to load its latest what\u2019s new\u2026');
     gameSelect.appendChild(ph);
-    games.forEach(function(g,idx){ var o=document.createElement('option'); o.value=String(idx); o.textContent=g.name; gameSelect.appendChild(o); });
+    list.forEach(function(g){ var o=document.createElement('option'); o.value=g.name; o.textContent=g.name; gameSelect.appendChild(o); });
+    gameSearch.style.display = all.length>5 ? '' : 'none';   // search only appears once the list grows
+    if(all.length<=5) gameSearch.value='';
+  }
+  function renderGames(){
+    populateSelect();
+    var games=sortedGames();
     gameList.innerHTML='';
     if(!games.length){ gameList.innerHTML='<div class="gb-empty">Nothing saved yet. Add a game name and its sheet link above.</div>'; return; }
-    games.forEach(function(g,idx){
+    games.forEach(function(g){
       var row=document.createElement('div'); row.className='gb-item';
       var main=document.createElement('div'); main.className='gi-main';
       var nm=document.createElement('span'); nm.className='gi-name'; nm.textContent=g.name;
       var lk=document.createElement('span'); lk.className='gi-link'; lk.textContent=g.link;
       main.appendChild(nm); main.appendChild(lk);
       var del=document.createElement('button'); del.className='gi-del'; del.type='button'; del.textContent='\u2715'; del.title='Delete '+g.name;
-      del.addEventListener('click',function(){ var a=loadGames(); a.splice(idx,1); saveGames(a); renderGames(); showMsg(gamesMsg,'<b>Removed.</b> '+esc(g.name)+' deleted.','ok'); });
+      del.addEventListener('click',function(){ var a=loadGames().filter(function(x){ return x.name!==g.name; }); saveGames(a); renderGames(); showMsg(gamesMsg,'<b>Removed.</b> '+esc(g.name)+' deleted.','ok'); });
       row.appendChild(main); row.appendChild(del); gameList.appendChild(row);
     });
   }
+  gameSearch.addEventListener('input', populateSelect);
   gameSelect.addEventListener('change',function(){
-    var v=gameSelect.value; if(v==='') return;
-    var g=loadGames()[parseInt(v,10)]; if(!g) return;
+    var name=gameSelect.value; if(name==='') return;
+    var a=loadGames(), g=null, i;
+    for(i=0;i<a.length;i++){ if(a[i].name===name){ g=a[i]; break; } }
+    if(!g) return;
     linkInput.value=g.link; try{ localStorage.setItem('wn_link',g.link); }catch(e){}
     runReadFromGames(g);
   });
