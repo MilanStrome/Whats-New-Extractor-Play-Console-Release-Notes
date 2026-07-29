@@ -83,6 +83,31 @@
   .tagline{font-family:var(--font-mono);font-size:11px;letter-spacing:.26em;color:var(--faint);font-weight:600}
   .tagline b{color:var(--muted)}
   .empty{padding:24px 18px;text-align:center;color:var(--faint);font-size:13px}
+  /* saved games */
+  #gamesBar{margin-bottom:16px}
+  .gb-top{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+  .gb-sel{flex:1;min-width:220px}
+  select#gameSelect{width:100%;background:var(--bg2);color:var(--text);border:1px solid var(--line2);border-radius:3px;padding:12px 14px;font-family:var(--font-mono);font-size:13px;outline:none;cursor:pointer}
+  select#gameSelect:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+  .gb-io{display:flex;gap:8px}
+  .btn.mini{padding:9px 12px;font-size:12px}
+  #gbManage{margin-top:12px;border:1px solid var(--line);border-radius:3px;background:var(--panel2)}
+  #gbManage>summary{cursor:pointer;list-style:none;padding:10px 12px;font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px}
+  #gbManage>summary::-webkit-details-marker{display:none}
+  #gbManage>summary::before{content:"+";color:var(--accent);font-weight:800;font-size:14px}
+  #gbManage[open]>summary{border-bottom:1px solid var(--line);color:var(--text)}
+  #gbManage[open]>summary::before{content:"\2212"}
+  .gb-add{display:flex;gap:8px;padding:12px;flex-wrap:wrap}
+  .gb-add input{flex:1;min-width:150px}
+  .gb-list{padding:0 12px 12px;display:flex;flex-direction:column;gap:6px}
+  .gb-item{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid var(--line);border-radius:3px;padding:8px 10px;background:var(--panel)}
+  .gb-item .gi-main{min-width:0;display:flex;flex-direction:column;gap:2px;flex:1}
+  .gi-name{font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gi-link{font-family:var(--font-mono);font-size:11px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gi-del{cursor:pointer;border:1px solid var(--line2);background:var(--panel2);color:var(--muted);border-radius:3px;padding:5px 10px;font-family:var(--font-mono);font-size:12px;font-weight:700;flex:none}
+  .gi-del:hover{border-color:var(--err);color:var(--err)}
+  .gb-empty{color:var(--faint);font-size:12px;padding:2px}
+  .gb-divider{height:1px;background:var(--line);margin-top:16px}
   @media (max-width:560px){ body{padding:14px 12px 44px} header.bar{flex-direction:column} .theme{align-self:flex-start} .sub{white-space:normal} }
 </style>
 </head>
@@ -105,6 +130,31 @@
     </div>
 
     <div class="body">
+      <div id="gamesBar">
+        <div class="gb-top">
+          <div class="gb-sel">
+            <label class="fld" for="gameSelect">Saved games</label>
+            <select id="gameSelect"></select>
+          </div>
+          <div class="gb-io">
+            <button class="btn mini" id="exportGames" type="button">Export</button>
+            <button class="btn mini" id="importGames" type="button">Import</button>
+            <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+          </div>
+        </div>
+        <details id="gbManage">
+          <summary>Add / manage games</summary>
+          <div class="gb-add">
+            <input type="text" id="gameName" placeholder="Game name (e.g. Baby Phone 2)" autocomplete="off">
+            <input type="text" id="gameLink" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=..." autocomplete="off" spellcheck="false">
+            <button class="btn primary mini" id="saveGame" type="button">Save</button>
+          </div>
+          <div id="gameList" class="gb-list"></div>
+        </details>
+        <div class="msg" id="gamesMsg"></div>
+        <div class="gb-divider"></div>
+      </div>
+
       <div id="pasteMode" style="display:none">
         <label class="fld" for="pasteInput">Paste the column from your sheet</label>
         <textarea id="pasteInput" placeholder="Animal Hat - 12/06/2026&#10;&lt;en-US&gt;&#10;&quot;Discover the adorable new Animal Hat Mode...&quot;&#10;&lt;/en-US&gt;&#10;&lt;ar&gt;&#10;..."></textarea>
@@ -305,6 +355,90 @@
   });
   $('#clearLink').addEventListener('click',function(){ linkInput.value=''; hideMsg(linkMsg); try{localStorage.removeItem('wn_link');}catch(e){} });
   linkInput.addEventListener('keydown',function(e){ if(e.key==='Enter') readBtn.click(); });
+  /* ---------- saved games ---------- */
+  var gameSelect=$('#gameSelect'), gameList=$('#gameList'), gamesMsg=$('#gamesMsg');
+  function loadGames(){ try{ var a=JSON.parse(localStorage.getItem('wn_games')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function saveGames(a){ try{ localStorage.setItem('wn_games', JSON.stringify(a)); }catch(e){} }
+  function renderGames(){
+    var games=loadGames();
+    gameSelect.innerHTML='';
+    var ph=document.createElement('option'); ph.value='';
+    ph.textContent = games.length ? 'Select a game to load its latest what\u2019s new\u2026' : 'No saved games yet \u2014 add one below';
+    gameSelect.appendChild(ph);
+    games.forEach(function(g,idx){ var o=document.createElement('option'); o.value=String(idx); o.textContent=g.name; gameSelect.appendChild(o); });
+    gameList.innerHTML='';
+    if(!games.length){ gameList.innerHTML='<div class="gb-empty">Nothing saved yet. Add a game name and its sheet link above.</div>'; return; }
+    games.forEach(function(g,idx){
+      var row=document.createElement('div'); row.className='gb-item';
+      var main=document.createElement('div'); main.className='gi-main';
+      var nm=document.createElement('span'); nm.className='gi-name'; nm.textContent=g.name;
+      var lk=document.createElement('span'); lk.className='gi-link'; lk.textContent=g.link;
+      main.appendChild(nm); main.appendChild(lk);
+      var del=document.createElement('button'); del.className='gi-del'; del.type='button'; del.textContent='\u2715'; del.title='Delete '+g.name;
+      del.addEventListener('click',function(){ var a=loadGames(); a.splice(idx,1); saveGames(a); renderGames(); showMsg(gamesMsg,'<b>Removed.</b> '+esc(g.name)+' deleted.','ok'); });
+      row.appendChild(main); row.appendChild(del); gameList.appendChild(row);
+    });
+  }
+  gameSelect.addEventListener('change',function(){
+    var v=gameSelect.value; if(v==='') return;
+    var g=loadGames()[parseInt(v,10)]; if(!g) return;
+    linkInput.value=g.link; try{ localStorage.setItem('wn_link',g.link); }catch(e){}
+    runReadFromGames(g);
+  });
+  function runReadFromGames(g){
+    hideMsg(gamesMsg); showMsg(gamesMsg,'<b>Reading '+esc(g.name)+'\u2026</b>','');
+    readFromLink(g.link).then(function(text){
+      DATA=parseLatest(text); render();
+      showMsg(gamesMsg,'<b>'+esc(g.name)+'</b> &middot; latest: '+esc(DATA.title||'(no date line)')+' &middot; '+DATA.blocks.length+' locales.','ok');
+    }).catch(function(err){
+      results.style.display='none';
+      showMsg(gamesMsg,'<b>Couldn\u2019t read '+esc(g.name)+'.</b> '+esc(err.message)+'<br>Open the sheet, copy column A, and use the <b>Paste Column</b> tab.','error');
+    });
+  }
+  $('#saveGame').addEventListener('click',function(){
+    var name=$('#gameName').value.trim(), link=$('#gameLink').value.trim();
+    hideMsg(gamesMsg);
+    if(!name || !link){ showMsg(gamesMsg,'<b>Enter both a game name and a sheet link.</b>','error'); return; }
+    if(!/\/d\/[a-zA-Z0-9-_]+/.test(link)){ showMsg(gamesMsg,'<b>That doesn\u2019t look like a Google Sheet link.</b> It should contain <code>/d/&lt;id&gt;</code>.','error'); return; }
+    var a=loadGames(), found=false, i;
+    for(i=0;i<a.length;i++){ if(a[i].name.toLowerCase()===name.toLowerCase()){ a[i].name=name; a[i].link=link; found=true; break; } }
+    if(!found) a.push({name:name, link:link});
+    saveGames(a); renderGames();
+    $('#gameName').value=''; $('#gameLink').value='';
+    showMsg(gamesMsg,'<b>'+(found?'Updated':'Saved')+'.</b> '+esc(name)+(found?' link updated.':' added to your games.'),'ok');
+  });
+  $('#exportGames').addEventListener('click',function(){
+    var a=loadGames();
+    if(!a.length){ showMsg(gamesMsg,'<b>Nothing to export yet.</b>','error'); return; }
+    var blob=new Blob([JSON.stringify(a,null,2)],{type:'application/json'});
+    var url=URL.createObjectURL(blob), el=document.createElement('a');
+    el.href=url; el.download='whats-new-games.json'; document.body.appendChild(el); el.click(); document.body.removeChild(el);
+    setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+    showMsg(gamesMsg,'<b>Exported.</b> '+a.length+' games saved to whats-new-games.json.','ok');
+  });
+  $('#importGames').addEventListener('click',function(){ $('#importFile').click(); });
+  $('#importFile').addEventListener('change',function(e){
+    var f=e.target.files && e.target.files[0]; if(!f) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var incoming=JSON.parse(reader.result);
+        if(!Array.isArray(incoming)) throw new Error('bad');
+        var a=loadGames(), added=0, updated=0;
+        incoming.forEach(function(g){
+          if(!g || !g.name || !g.link) return;
+          var hit=false, i;
+          for(i=0;i<a.length;i++){ if(a[i].name.toLowerCase()===String(g.name).toLowerCase()){ a[i].name=String(g.name); a[i].link=String(g.link); hit=true; updated++; break; } }
+          if(!hit){ a.push({name:String(g.name), link:String(g.link)}); added++; }
+        });
+        saveGames(a); renderGames();
+        showMsg(gamesMsg,'<b>Imported.</b> '+added+' added, '+updated+' updated.','ok');
+      }catch(err){ showMsg(gamesMsg,'<b>Import failed.</b> The file must be a JSON list of {name, link}.','error'); }
+      e.target.value='';
+    };
+    reader.readAsText(f);
+  });
+  renderGames();
 })();
 </script>
 </body>
